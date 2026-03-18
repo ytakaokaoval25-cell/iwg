@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>読書メモリ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 1.4rem; }
+    header .subtitle { font-size: 0.85rem; opacity: 0.8; margin-left: auto; }
+
+    nav {
+      background: white;
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    nav button {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #718096;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    nav button.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+      background: #f7f8ff;
+    }
+
+    nav button:hover:not(.active) { background: #f7fafc; }
+
+    main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .book-title { font-size: 1.1rem; font-weight: 600; color: #2d3748; }
+    .book-author { font-size: 0.85rem; color: #718096; margin-top: 2px; }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-green { background: #c6f6d5; color: #276749; }
+    .badge-blue { background: #bee3f8; color: #2b6cb0; }
+    .badge-yellow { background: #fefcbf; color: #744210; }
+    .badge-purple { background: #e9d8fd; color: #553c9a; }
+    .badge-red { background: #fed7d7; color: #9b2335; }
+
+    .stars { color: #f6ad55; font-size: 1rem; }
+
+    form { display: flex; flex-direction: column; gap: 14px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    label { font-size: 0.85rem; font-weight: 600; color: #4a5568; }
+
+    input, textarea, select {
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+      background: #f7fafc;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #e2e8f0;
+      color: #4a5568;
+    }
+
+    .btn-outline:hover { background: #f7fafc; }
+
+    .btn-danger { background: #fc8181; color: white; }
+    .btn-danger:hover { background: #f56565; }
+
+    .btn-success { background: #68d391; color: white; }
+    .btn-success:hover { background: #48bb78; }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .section-title { font-size: 1.2rem; font-weight: 700; color: #2d3748; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #a0aec0;
+      font-size: 0.95rem;
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    .note-item {
+      padding: 12px;
+      border-left: 3px solid #667eea;
+      background: #f7f8ff;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 10px;
+    }
+
+    .note-item.quote { border-color: #f6ad55; background: #fffbeb; }
+    .note-item.insight { border-color: #68d391; background: #f0fff4; }
+    .note-item.question { border-color: #fc8181; background: #fff5f5; }
+
+    .note-type {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      opacity: 0.7;
+    }
+
+    .note-content { font-size: 0.9rem; line-height: 1.6; }
+    .note-highlight { font-style: italic; color: #718096; font-size: 0.85rem; margin-top: 6px; }
+
+    .review-card {
+      border-left: 4px solid #f6ad55;
+      background: linear-gradient(135deg, #fffbeb, #fefce8);
+    }
+
+    .review-info { font-size: 0.85rem; color: #718096; margin: 8px 0; }
+
+    .quality-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .quality-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .quality-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+    .q0 { background: #fed7d7; color: #9b2335; }
+    .q1 { background: #fefcbf; color: #744210; }
+    .q2 { background: #c6f6d5; color: #276749; }
+    .q3 { background: #bee3f8; color: #2b6cb0; }
+
+    .progress-bar {
+      background: #e2e8f0;
+      border-radius: 4px;
+      height: 6px;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .stat-number { font-size: 2rem; font-weight: 700; color: #667eea; }
+    .stat-label { font-size: 0.8rem; color: #718096; margin-top: 4px; }
+
+    .book-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: #2d3748;
+    }
+
+    .actions { display: flex; gap: 8px; }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.8rem">📚</span>
+  <h1>読書メモリ</h1>
+  <span class="subtitle">読んだ本を、記憶に残す</span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('dashboard')">📊 ダッシュボード</button>
+  <button onclick="switchTab('books')">📖 書籍一覧</button>
+  <button onclick="switchTab('review')">🔁 復習</button>
+  <button onclick="switchTab('add')">＋ 追加</button>
+</nav>
+
+<main>
+
+  <!-- ダッシュボード -->
+  <div id="dashboard" class="section active">
+    <div class="stat-grid" id="stats"></div>
+    <div class="section-header">
+      <span class="section-title">🔔 今日復習すべき本</span>
+    </div>
+    <div id="due-list"></div>
+    <div class="section-header" style="margin-top:24px">
+      <span class="section-title">最近追加した本</span>
+    </div>
+    <div id="recent-books"></div>
+  </div>
+
+  <!-- 書籍一覧 -->
+  <div id="books" class="section">
+    <div class="section-header">
+      <span class="section-title">📖 読んだ本</span>
+      <button class="btn btn-primary btn-sm" onclick="switchTab('add')">＋ 追加</button>
+    </div>
+    <input type="text" id="search-input" placeholder="タイトル・著者で検索..." style="width:100%;margin-bottom:16px" oninput="renderBooks()">
+    <div id="books-list"></div>
+  </div>
+
+  <!-- 復習 -->
+  <div id="review" class="section">
+    <div class="section-header">
+      <span class="section-title">🔁 復習セッション</span>
+    </div>
+    <p style="color:#718096;font-size:0.9rem;margin-bottom:20px">
+      スペースド・リピティション方式で、最適なタイミングで復習をお知らせします。
+    </p>
+    <div id="review-list"></div>
+  </div>
+
+  <!-- 追加フォーム -->
+  <div id="add" class="section">
+    <div class="card">
+      <div class="modal-title">📖 新しい本を追加</div>
+      <form id="add-book-form" onsubmit="addBook(event)">
+        <div class="form-group">
+          <label>タイトル *</label>
+          <input type="text" id="book-title" placeholder="例: 思考の整理学" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>著者</label>
+            <input type="text" id="book-author" placeholder="例: 外山滋比古">
+          </div>
+          <div class="form-group">
+            <label>ジャンル</label>
+            <select id="book-genre">
+              <option value="">選択してください</option>
+              <option>ビジネス・自己啓発</option>
+              <option>技術・プログラミング</option>
+              <option>哲学・思想</option>
+              <option>歴史・文化</option>
+              <option>科学・数学</option>
+              <option>小説・文学</option>
+              <option>エッセイ</option>
+              <option>その他</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>読み始めた日</label>
+            <input type="date" id="book-started">
+          </div>
+          <div class="form-group">
+            <label>読み終わった日</label>
+            <input type="date" id="book-finished">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>評価 (1〜5)</label>
+          <select id="book-rating">
+            <option value="">-</option>
+            <option value="5">★★★★★ 最高</option>
+            <option value="4">★★★★☆ 良い</option>
+            <option value="3">★★★☆☆ 普通</option>
+            <option value="2">★★☆☆☆ いまいち</option>
+            <option value="1">★☆☆☆☆ 残念</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>一言まとめ・感想</label>
+          <textarea id="book-summary" placeholder="この本から何を得たか、一言で..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">登録する</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<!-- メモ追加モーダル -->
+<div class="modal-overlay" id="note-modal">
+  <div class="modal">
+    <div class="modal-title">📝 メモを追加</div>
+    <form onsubmit="addNote(event)">
+      <input type="hidden" id="note-book-id">
+      <div class="form-group">
+        <label>種類</label>
+        <select id="note-type">
+          <option value="note">📝 メモ（気づき・考え）</option>
+          <option value="quote">💬 引用（印象的な一文）</option>
+          <option value="insight">💡 インサイト（応用できる学び）</option>
+          <option value="question">❓ 疑問（調べたいこと）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>内容 *</label>
+        <textarea id="note-content" placeholder="メモの内容..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>ハイライト（引用元の文章）</label>
+        <textarea id="note-highlight" placeholder="本の中の言葉をそのまま..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>ページ番号</label>
+        <input type="number" id="note-page" placeholder="例: 42">
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">保存</button>
+        <button type="button" class="btn btn-outline" onclick="closeNoteModal()">キャンセル</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 書籍詳細モーダル -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div id="detail-content"></div>
+    <button type="button" class="btn btn-outline" style="width:100%;margin-top:16px" onclick="closeDetailModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+let allBooks = [];
+
+async function fetchBooks() {
+  const res = await fetch('/api/books');
+  allBooks = await res.json();
+  renderBooks();
+  renderStats();
+  renderDue();
+  renderRecent();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('nav button')[['dashboard','books','review','add'].indexOf(tab)].classList.add('active');
+
+  if (tab === 'review') renderReview();
+  if (tab === 'books') renderBooks();
+  if (tab === 'dashboard') { renderStats(); renderDue(); renderRecent(); }
+}
+
+function stars(n) {
+  if (!n) return '';
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function renderStats() {
+  const finished = allBooks.filter(b => b.finishedAt).length;
+  const total = allBooks.length;
+  const genres = new Set(allBooks.map(b => b.genre).filter(Boolean)).size;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="stat-number">${total}</div><div class="stat-label">登録冊数</div></div>
+    <div class="stat-card"><div class="stat-number">${finished}</div><div class="stat-label">読了</div></div>
+    <div class="stat-card"><div class="stat-number">${genres}</div><div class="stat-label">ジャンル</div></div>
+  `;
+}
+
+function renderBooks() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const books = allBooks.filter(b =>
+    b.title.toLowerCase().includes(q) ||
+    (b.author || '').toLowerCase().includes(q)
+  );
+  const el = document.getElementById('books-list');
+  if (!books.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📭</div>本が見つかりません</div>';
+    return;
+  }
+  el.innerHTML = books.map(b => bookCard(b)).join('');
+}
+
+function bookCard(b) {
+  const badge = b.finishedAt
+    ? '<span class="badge badge-green">読了</span>'
+    : '<span class="badge badge-yellow">読書中</span>';
+  const genreBadge = b.genre ? `<span class="badge badge-blue">${b.genre}</span>` : '';
+  return `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">${b.author || '著者不明'}</div>
+        </div>
+        <div style="text-align:right">
+          ${badge}
+          ${b.rating ? `<div class="stars" style="margin-top:4px">${stars(b.rating)}</div>` : ''}
+        </div>
+      </div>
+      ${b.summary ? `<div style="font-size:0.9rem;color:#4a5568;margin-bottom:8px;line-height:1.6">${b.summary}</div>` : ''}
+      <div class="book-meta">
+        ${genreBadge}
+        ${b.finishedAt ? `<span class="badge badge-purple">読了: ${formatDate(b.finishedAt)}</span>` : ''}
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn btn-outline btn-sm" onclick="showDetail('${b.id}')">詳細・メモ</button>
+        <button class="btn btn-outline btn-sm" onclick="openNoteModal('${b.id}')">＋メモ追加</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteBook('${b.id}')">削除</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderRecent() {
+  const recent = [...allBooks]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 3);
+  const el = document.getElementById('recent-books');
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📚</div>まだ本が登録されていません</div>';
+    return;
+  }
+  el.innerHTML = recent.map(b => bookCard(b)).join('');
+}
+
+async function renderDue() {
+  const res = await fetch('/api/reviews/due');
+  const due = await res.json();
+  const el = document.getElementById('due-list');
+  if (!due.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">✅</div>今日の復習はありません！</div>';
+    return;
+  }
+  el.innerHTML = due.map(d => `
+    <div class="card review-card">
+      <div class="card-header">
+        <div>
+          <div class="book-title">${d.book.title}</div>
+          <div class="book-author">${d.book.author || ''}</div>
+        </div>
+        <span class="badge badge-yellow">復習 ${d.reviewCount + 1}回目</span>
+      </div>
+      ${d.book.summary ? `<div style="font-size:0.9rem;color:#4a5568;margin-bottom:8px">${d.book.summary}</div>` : ''}
+      <div class="review-info">メモ数: ${d.notes.length}件</div>
+      <div class="quality-buttons">
+        <button class="quality-btn q0" onclick="recordReview('${d.book.id}', 0)">😰 忘れた</button>
+        <button class="quality-btn q1" onclick="recordReview('${d.book.id}', 1)">🤔 うろ覚え</button>
+        <button class="quality-btn q2" onclick="recordReview('${d.book.id}', 2)">😊 覚えていた</button>
+        <button class="quality-btn q3" onclick="recordReview('${d.book.id}', 3)">🎯 完璧</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function renderReview() {
+  const res = await fetch('/api/reviews/due');
+  const due = await res.json();
+  const el = document.getElementById('review-list');
+  if (!due.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎉</div>
+        <div>今日の復習は全て完了しています！</div>
+        <div style="font-size:0.8rem;margin-top:8px">読了した本を登録すると、翌日から復習提案が届きます</div>
+      </div>`;
+    return;
+  }
+  el.innerHTML = due.map(d => `
+    <div class="card review-card">
+      <div class="card-header">
+        <div>
+          <div class="book-title">${d.book.title}</div>
+          <div class="book-author">${d.book.author || ''}</div>
+        </div>
+        <span class="badge badge-yellow">第${d.reviewCount + 1}回</span>
+      </div>
+      ${d.book.summary ? `<p style="font-size:0.9rem;color:#4a5568;margin-bottom:12px;line-height:1.6">${d.book.summary}</p>` : ''}
+      ${d.notes.length ? `
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.8rem;font-weight:600;color:#718096;margin-bottom:8px">記録したメモ (${d.notes.length}件)</div>
+          ${d.notes.slice(0, 3).map(n => `
+            <div class="note-item ${n.type}">
+              <div class="note-type">${{note:'📝 メモ',quote:'💬 引用',insight:'💡 インサイト',question:'❓ 疑問'}[n.type]}</div>
+              <div class="note-content">${n.content}</div>
+              ${n.highlight ? `<div class="note-highlight">"${n.highlight}"</div>` : ''}
+            </div>
+          `).join('')}
+          ${d.notes.length > 3 ? `<div style="font-size:0.85rem;color:#718096">...他${d.notes.length - 3}件</div>` : ''}
+        </div>
+      ` : ''}
+      <div style="font-size:0.85rem;color:#718096;margin-bottom:12px">
+        この内容をどのくらい覚えていましたか？
+      </div>
+      <div class="quality-buttons">
+        <button class="quality-btn q0" onclick="recordReview('${d.book.id}', 0)">😰 忘れた</button>
+        <button class="quality-btn q1" onclick="recordReview('${d.book.id}', 1)">🤔 うろ覚え</button>
+        <button class="quality-btn q2" onclick="recordReview('${d.book.id}', 2)">😊 覚えていた</button>
+        <button class="quality-btn q3" onclick="recordReview('${d.book.id}', 3)">🎯 完璧</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addBook(e) {
+  e.preventDefault();
+  const body = {
+    title: document.getElementById('book-title').value,
+    author: document.getElementById('book-author').value,
+    genre: document.getElementById('book-genre').value,
+    startedAt: document.getElementById('book-started').value || null,
+    finishedAt: document.getElementById('book-finished').value || null,
+    rating: document.getElementById('book-rating').value || null,
+    summary: document.getElementById('book-summary').value
+  };
+  await fetch('/api/books', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  document.getElementById('add-book-form').reset();
+  await fetchBooks();
+  switchTab('books');
+}
+
+async function deleteBook(id) {
+  if (!confirm('この本とメモを全て削除しますか？')) return;
+  await fetch(`/api/books/${id}`, { method: 'DELETE' });
+  await fetchBooks();
+}
+
+function openNoteModal(bookId) {
+  document.getElementById('note-book-id').value = bookId;
+  document.getElementById('note-modal').classList.add('open');
+}
+
+function closeNoteModal() {
+  document.getElementById('note-modal').classList.remove('open');
+  document.getElementById('note-content').value = '';
+  document.getElementById('note-highlight').value = '';
+  document.getElementById('note-page').value = '';
+}
+
+async function addNote(e) {
+  e.preventDefault();
+  const body = {
+    bookId: document.getElementById('note-book-id').value,
+    type: document.getElementById('note-type').value,
+    content: document.getElementById('note-content').value,
+    highlight: document.getElementById('note-highlight').value,
+    page: document.getElementById('note-page').value || null
+  };
+  await fetch('/api/notes', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  closeNoteModal();
+  alert('メモを保存しました！');
+}
+
+async function showDetail(bookId) {
+  const res = await fetch(`/api/books/${bookId}`);
+  const book = await res.json();
+  const el = document.getElementById('detail-content');
+  el.innerHTML = `
+    <div class="modal-title">${book.title}</div>
+    <div style="color:#718096;margin-bottom:16px">${book.author || '著者不明'}</div>
+    ${book.summary ? `<div style="font-size:0.9rem;line-height:1.7;margin-bottom:16px;padding:12px;background:#f7fafc;border-radius:8px">${book.summary}</div>` : ''}
+    <div style="font-size:0.85rem;font-weight:600;color:#4a5568;margin-bottom:12px">メモ (${book.notes.length}件)</div>
+    ${book.notes.length ? book.notes.map(n => `
+      <div class="note-item ${n.type}">
+        <div class="note-type">${{note:'📝 メモ',quote:'💬 引用',insight:'💡 インサイト',question:'❓ 疑問'}[n.type]}</div>
+        <div class="note-content">${n.content}</div>
+        ${n.highlight ? `<div class="note-highlight">"${n.highlight}"</div>` : ''}
+        ${n.page ? `<div style="font-size:0.75rem;color:#a0aec0;margin-top:4px">p.${n.page}</div>` : ''}
+      </div>
+    `).join('') : '<div style="color:#a0aec0;font-size:0.9rem">メモがありません</div>'}
+    <button class="btn btn-outline btn-sm" style="margin-top:16px" onclick="openNoteModal('${bookId}');closeDetailModal()">＋メモ追加</button>
+  `;
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function closeDetailModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+}
+
+async function recordReview(bookId, quality) {
+  await fetch('/api/reviews', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ bookId, quality })
+  });
+  await renderDue();
+  await renderReview();
+  const msgs = ['次回は早めに復習しましょう！', '少し復習が必要ですね', '素晴らしい！記憶が定着しています', '完璧！この調子で続けましょう！'];
+  alert(msgs[quality]);
+}
+
+// 初期化
+fetchBooks();
+</script>
+</body>
+</html>
